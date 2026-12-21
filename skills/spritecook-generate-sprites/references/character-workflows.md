@@ -1,30 +1,43 @@
-# SpriteCook Guided Characters
+# SpriteCook character workflows
 
-Read this when the user wants a base pixel-art character plus a matching set of animations through SpriteCook's guided character tools. Pair it with `spritecook-workflow-essentials` for credits, manifests, and safe downloads.
+## Choose a workflow
 
-## `list_character_workflows`
+Call `list_character_workflows` before planning a cast. Include `project_id` only for a project the user selected. Check `generation` for current options and credit estimates. Check `character_preset` for project defaults. A null preset means the project has no saved character settings.
 
-List guided pixel-art character perspectives, default animation ids, source-view/prep requirements, frame counts, and credit estimates.
-
-Perspectives and preset animations:
-
-| Perspective | Defaults | Presets |
-|-------------|----------|---------|
-| `platformer` | `idle`, `walk`, `jump` | `idle`, `walk`, `jump`, `run`, `attack`, `hurt`, `death` |
-| `isometric` | `idle`, `walk_down`, `walk_right` | `idle`, `idle_back`, `walk_down`, `walk_right`, `jump_back`, `jump_front`, `run_down`, `run_right`, `attack`, `hurt`, `death` |
-| `topdown` | `idle`, `walk_up`, `walk_right`, `walk_down` | `idle`, `idle_back`, `idle_right`, `walk_up`, `walk_down`, `walk_right`, `attack`, `hurt`, `death` |
+1. Honor explicit choices, including the model. For an existing cast or automation, keep the established workflow unless the user wants to switch. Reuse an existing still directly when only animation is needed.
+2. With a saved project preset, pass the same `project_id` to `generate_character`. Omit inherited fields. An explicit argument overrides that setting for one character. The result belongs to that project.
+3. For a new cast without a preset or other preference, explicitly pass `workflow="guided"` if the catalog and tool schema support it. The server falls back to Classic when both workflow and preset are absent. Choosing Nano Banana 3 alone does not enable Guided.
+4. On an older connection, use only fields advertised by the tool. If the user needs Guided controls that are missing, explain the limitation before spending credits. Never silently substitute Classic for a requested Guided result.
 
 ## `generate_character`
 
-Generate a base pixel-art character with SpriteCook's recommended character settings: a 64x64 size hint, transparent background, 1K square, tight smart crop, and the perspective-specific character prompt rewrite. The final canvas is often 56-170 px, so check the returned size. Returns a job immediately by default; when complete, the first generated asset is the `character_id`. This tool has no `project_id`; move the result with `assign_assets_to_project` when it belongs in a project.
+Supply a `prompt` describing the subject, silhouette, clothing and palette. Supply `perspective` unless inherited. A character's visible height and its transparent canvas dimensions can differ.
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `prompt` | string (required) | - | Character description |
-| `perspective` | string (required) | - | `platformer`, `isometric`, or `topdown` |
-| `model` | string | null | Optional generation model. Call `list_generation_models` for current options and costs. |
-| `quality` | string | "medium" | GPT-Image-2 quality tier: "low", "medium", or "high" |
-| `wait_seconds` | int | 0 | Optional bounded wait from 0-90 seconds before returning the polling contract |
+- Guided uses Nano Banana 3 (`gemini-nano-banana-3`). Omit `model` to let the workflow select it. `target_height` is an approximate sprite height of 32, 48 (default) or 64 pixels. Inspect the result on its native grid before sizing other assets.
+- Choose `platformer` for side views, `topdown` for an overhead game, or `isometric` for a fixed 2:1 view. Only Guided topdown accepts `camera_angle`. Use 32 degrees for more face or 45 for more overhead. Omit the angle for platformer and isometric.
+- Classic defaults to Nano Banana 2.1. Omit `target_height` and `camera_angle`. Use `list_generation_models` to check availability and costs for an explicit model. If the requested model conflicts with the workflow, clarify the choice before generating.
+- Both workflows accept `art_style`. Choose from `generation.art_styles` (currently `auto`, `hi-bit`, `chibi`, `chunky`, `retro`). Use `auto` to drop a saved style for one call.
+
+Example arguments for a new top-down character
+
+```json
+{
+  "prompt": "Marsh courier in a yellow raincoat, dark boots and a green satchel",
+  "workflow": "guided",
+  "perspective": "topdown",
+  "target_height": 48,
+  "camera_angle": 45,
+  "art_style": "chunky"
+}
+```
+
+With a saved preset, a matching second character needs just `project_id` and a new `prompt`. For one Classic character without the saved look, add `workflow="classic"` and `art_style="auto"`. Neither call changes the preset.
+
+Check `character_settings` when returned. Use `wait_seconds` (0-90) or poll `check_job_status` as directed. Use the finished `assets[0].asset_id` as `character_id`. Keep the resolved perspective for animation. Check the first character before generating the rest of a cast.
+
+## `set_character_preset`
+
+Only save, replace or clear defaults when explicitly asked. Read the selected project's preset first. Send `project_id` and a complete `preset` with `workflow`, `perspective` and any compatible style, model and guide settings to keep. This replaces the whole preset. Leave out the prompt and job options. To clear, pass only `project_id` and `clear=true`. These changes cost no credits and affect future characters. Existing assets and queued jobs stay unchanged.
 
 ## `generate_character_animations`
 
@@ -38,6 +51,8 @@ Generate preset and/or custom animations for a base character asset. Returns a c
 | `custom_animations` | object[] | null | Custom animations with `{ id, label, prompt, source_view, output_frames }` |
 | `bg_removal_provider` | string | "basic" | `basic` or `photoroom` |
 | `wait_seconds` | int | 0 | Optional bounded wait from 0-90 seconds before returning the polling contract |
+
+Choose animation IDs and custom source views from the current catalog for this perspective. Check available directions and prep costs before promising a full set.
 
 Character animation runs use `pixel-engine-v1.1`; this tool has no `model` argument. For `pixel-engine-v1.5`, animate each motion separately with `animate_game_art` on the same still (see `spritecook-animate-assets`). Run outputs use their own canvas, which is usually larger than the base still and not aligned to it; match frame 0 against the still locally when the hand-off must not jump. Fast jumps and overhead swings can touch the canvas edge, so check those frames. Two identical calls sent together can return the same run; send one call per take you want.
 
@@ -58,7 +73,7 @@ Example custom animation:
 
 ## `check_character_animation_run`
 
-Check a guided character animation run by id. Returns run status, item statuses, canonical generated `assets`, prep state, failures, and credits.
+Check a character animation run by id. Returns run status, item statuses, canonical generated `assets`, prep state, failures, and credits.
 
 ## New skin: `reskin_character`
 

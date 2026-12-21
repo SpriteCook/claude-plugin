@@ -9,6 +9,8 @@ Use this skill with `spritecook-workflow-essentials` and the relevant generation
 
 Presets are saved SpriteCook settings and prompt recipes. Their purpose is to help the user get consistent, similar output later, especially when they need a collection of related assets with the same style, model, prompt structure, dimensions, color guidance, and reference images. Users can fine-tune and save presets in the SpriteCook app, then ask an agent to use those presets through MCP.
 
+For project defaults used by `generate_character`, read `list_character_workflows(project_id=...)` and follow `spritecook-generate-sprites`. Project character presets are separate from the general preset library below.
+
 ## When To Use Presets
 
 - Use presets when the user explicitly says `use my preset`, names a saved preset, or asks for assets matching a saved SpriteCook setup.

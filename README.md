@@ -19,7 +19,13 @@ SpriteCook gives Claude access to a hosted MCP server for game-art workflows. Yo
 
 ### Claude Code
 
-Clone this repo, then load the plugin from the checkout:
+On Claude Code 2.1.275 or later, run this inside Claude Code.
+
+```text
+/plugin install spritecook --marketplace SpriteCook/claude-plugin
+```
+
+To load the plugin from a local checkout, clone the repository and start Claude Code in that directory.
 
 ```bash
 git clone https://github.com/SpriteCook/claude-plugin.git
@@ -110,4 +116,4 @@ MIT
 
 Bundled workflow skills come from [SpriteCook/skills](https://github.com/SpriteCook/skills). Update that repository first, then sync its committed skills into `skills/`. [skills-source.json](skills-source.json) records the exact bundled source revision.
 
-Bundled skills now match the current SpriteCook tools on reference limits, size hints, tileset edges and animation engines, add Pixel Engine Image for exact-size sprites and centered framing for flying or bouncing animations, explain New skin (a new look for an animated pixel character or one animation, without animating it again), and include tested steps for small sprites, scene cutouts, tiny edits and two-surface tilesets. Version checks run when you ask about updates or compatibility. No new plugin environment variables or database migrations are required.
+The bundled skills support Guided characters with height and camera controls, reusable project defaults and pixel-art UI kits. Existing workflows can keep using Classic. Version checks run when you ask about updates or compatibility.

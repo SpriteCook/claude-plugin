@@ -1,6 +1,6 @@
 ---
 name: spritecook-generate-sprites
-description: "Still-image generation guide for SpriteCook. Use with spritecook-workflow-essentials when generating pixel art or detailed/HD assets, choosing models, and keeping style consistency with reference assets."
+description: "Generate still images and pixel characters with SpriteCook, including Guided and Classic characters and project character presets. Use with spritecook-workflow-essentials when generating pixel art or detailed/HD assets, choosing models, and keeping style consistency with reference assets."
 ---
 
 # SpriteCook Generate Sprites
@@ -13,7 +13,7 @@ For a complete UI screen or cohesive UI system, stop and use `spritecook-build-u
 
 ## Pixel-Art Model Default
 
-- For new pixel-art sprites, use `generate_game_art` with `model="gemini-nano-banana-2.1"`, `pixel=true`, and `resolution="1K"` unless the user requests different settings. For a new base character, use `generate_character(model="gemini-nano-banana-2.1", ...)`.
+- For new pixel-art sprites, use `generate_game_art` with `model="gemini-nano-banana-2.1"`, `pixel=true`, and `resolution="1K"` unless the user requests different settings. For a character intended for animation, follow Character Creation below.
 - Keep explicit user choices and saved preset models. For edits, preserve the source model inherited by the tool unless the user requests a model change.
 - Check `list_generation_models` for current availability and prices. Nano Banana 2.1 retains NB2's base 12 / 18 / 30 credits at 1K / 2K / 4K at release. Source resolution is separate from the requested pixel-art dimensions and does not guarantee an exact final canvas size.
 - For transparent sprites, continue using `background="transparent"`; SpriteCook removes the background after generation. NB2.1 does not produce native alpha transparency.
@@ -124,7 +124,7 @@ If the user provides local image file paths for these references, use `spritecoo
 - Small requests usually land larger: a 16-48 px request for a detailed subject commonly returns 40-90 px. Describe the size in the prompt too, for example "tiny low-resolution sprite, about 32 pixels tall".
 - `aspect_ratio` and `smart_crop` do not guarantee the canvas shape. A transparent subject can come back square with empty bands; trim locally when the exact box matters.
 - Edits can change the size. A model switch on `edit_asset_id` can put a 44 px sprite on a different grid. Keep the source's model for small pixel edits and check the size afterward.
-- `generate_character` aims for about 64 px but often returns 56-170 px canvases depending on model and subject.
+- Guided character heights are approximate. Inspect both the visible sprite and the canvas before assembling a set.
 
 To get a sprite at a specific small size:
 
@@ -157,9 +157,13 @@ To match the pixel scale of an existing collection, pass that collection as `sty
 
 List available still-image generation models, pixel-art support, reference-image limits, supported quality options, and SpriteCook credit costs per image. Call this when choosing a model or when the user asks what models/costs are currently available.
 
-### Guided Characters
+## Character Creation
 
-For a base pixel-art character with matching preset or custom animations, use `list_character_workflows`, `generate_character`, `generate_character_animations`, and `check_character_animation_run`. Read [references/character-workflows.md](references/character-workflows.md) for their parameters, perspectives, and run behavior before calling them. It also covers `reskin_character`, a new look for an animated character without animating it again.
+- Check `list_character_workflows` for supported settings, animation IDs and costs. Include `project_id` only for a user-selected project. Pass it to `generate_character` too, so the character inherits `character_preset` and is saved there. Supply a prompt and a perspective unless the perspective is inherited.
+- Preserve explicit choices, existing workflows and project defaults. For new characters with no established choice, pass `workflow="guided"` when supported. Let Guided select Nano Banana 3. Use `target_height` 32, 48 or 64 and optional `art_style` from the catalog. Only `topdown` accepts `camera_angle` (32 or 45). Omit it for `platformer` and `isometric`.
+- Without a workflow or preset, calls stay Classic. Omit height and angle for Classic. On older connections, use only supported fields and flag any missing requested controls before generating.
+- Overrides apply once. Only call `set_character_preset` on explicit request. Read existing defaults first, then replace the complete preset or clear with `clear=true` and the selected project ID.
+- For animation, use the completed character asset ID with `generate_character_animations` and poll `check_character_animation_run`. See [character workflows](references/character-workflows.md) for examples, project defaults, animation planning and `reskin_character`.
 
 ## Async Result Contract
 

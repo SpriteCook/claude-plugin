@@ -87,7 +87,7 @@ The upload/import step is where the source image enters SpriteCook. It is not th
 - `pixel-engine-v1.1` (default) suits loops, walk cycles, and idles.
 - `pixel-engine-v1.5` suits precise or unusual motion and isolated subjects. It also tends to give calmer, more faithful motion on a single transparent character or prop.
 - Results vary per subject. When quality matters, try both engines on the same still and keep the better one.
-- Guided character runs (`generate_character_animations`) use v1.1 only. For v1.5, animate each motion with `animate_game_art` on the same still.
+- Character animation runs (`generate_character_animations`) use v1.1 only. For v1.5, animate each motion with `animate_game_art` on the same still.
 
 ## Output Canvas
 
