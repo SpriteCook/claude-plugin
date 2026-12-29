@@ -119,6 +119,6 @@ Bundled workflow skills come from [SpriteCook/skills](https://github.com/SpriteC
 Two skills differ from the source on purpose. Keep these changes when you sync:
 
 - `spritecook-polish-sprites` describes the edge comparison in its instructions and ships no scripts, because the Claude plugin directory accepts scripts only from Verified organizations.
-- `spritecook-upload-assets` has shorter wording for the upload request.
+- `spritecook-upload-assets` avoids the words "pass up", which the directory scan reads as a password manager command.
 
 The bundled skills support Guided characters with height and camera controls, reusable project defaults and pixel-art UI kits. Existing workflows can keep using Classic. Version checks run when you ask about updates or compatibility.
