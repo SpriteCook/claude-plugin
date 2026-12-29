@@ -22,13 +22,13 @@ If the preserved source itself has only alpha 0 and 255, all positive cutoffs pr
 1. Call `get_asset_metadata(asset_id)` and inspect `alpha_editing`. It reports `available`, `current_cutoff`, `provider`, `processing`, `source_url`, its expiry, and preview/animation layout. If this field or `set_asset_alpha_cutoff` is missing, the connected server has not exposed this workflow yet. Do not invent a tool or silently run paid background removal instead.
 2. If `available=false`, explain that the preserved source is unavailable for this asset. A fresh removal pass or a targeted image edit may be needed; follow the user's scope and credit budget. Stop this threshold workflow.
 3. For `processing="binary_alpha_v1"`, download `source_url` once using the shared safe-download workflow. Also download the current `sprite_url` for stills or `spritesheet_url` for animations so the actual saved result can be compared. The URL expires; refresh metadata if necessary. Keep signed URLs out of manifests and committed files.
-4. Save the metadata JSON locally and run the bundled helper with Python and Pillow available:
+4. Build the comparison locally with an image library already available in the project, such as Pillow or sharp. This step needs no network access, spends no credits, and does not modify SpriteCook assets.
 
-   ```text
-   python scripts/compare_alpha.py --metadata asset.json --source preserved.png --current current.png --output-dir alpha-comparison
-   ```
-
-   Resolve the script relative to this skill's directory. Use the project's Python environment where available. Install Pillow into that environment if needed. The helper makes no network calls, spends no credits, and does not modify SpriteCook assets. It outputs `comparison.png`, full-size candidate PNGs, and `comparison.json`. It starts near the saved cutoff; use `--cutoffs 48 72 96 120 144` to choose other candidates. Use a fresh output directory for each comparison.
+   - Start with five cutoffs around `current_cutoff`: 48 and 24 below it, the value itself, and 24 and 48 above it, kept within 1 to 255. Use 96 as the middle value when no cutoff is saved.
+   - For each cutoff, copy the preserved source, keep its RGB, and set alpha to 255 where source alpha is greater than or equal to the cutoff, otherwise 0. Save each candidate as a PNG at the source's full size.
+   - For animations, first check that the source is `frame_count` times `frame_width` wide and `frame_height` tall.
+   - Make one comparison image with a row for the current saved output, the preserved source, and each candidate. Show every row on a light and a dark background, enlarged with nearest-neighbor scaling.
+   - Use a fresh output folder for each comparison.
 5. Inspect the comparison on both light and dark backgrounds, then inspect promising full-size candidates at native size. Look for continuous outlines, preserved fine parts, unwanted bridges between objects, halos, isolated debris, and lost intentional transparency. For animations, inspect every frame for flickering edges. Choose the candidate with the best balance; pixel counts alone cannot judge quality. Compare with the actual saved output, since the original cleanup may also have applied erosion or other processing.
 6. If needed, make one more local comparison around the best candidate. Stop when there is a clear improvement or no useful recovery. Do not cycle through paid generation or removal jobs to tune this number.
 7. When a candidate improves the result, call `set_asset_alpha_cutoff(asset_id, cutoff)` once. It updates the existing asset, saves the cutoff, retains the preserved source, and costs zero credits. Download the returned output and verify it matches the selected candidate. Record the asset ID and selected cutoff in the local asset manifest. If no candidate improves the result, keep the saved asset.
@@ -42,8 +42,8 @@ Inspect the repaired result at native size and nearest-neighbor zoom on light an
 ## Processing Details and Limits
 
 - `binary_alpha_v1` preserves RGB and sets alpha to 255 when source alpha is greater than or equal to the cutoff, otherwise 0. Cutoffs range from 0 to 255. Avoid 0 for ordinary cleanup: it makes even fully transparent pixels opaque.
-- The helper preserves source dimensions and does not resize or crop candidate PNGs. `preview_crop` only affects the comparison view. Saving uses the full preserved source, just like the app; check output dimensions before integrating it into a game.
-- Animation sources use a horizontal PNG spritesheet with the advertised `frame_count`, `frame_width`, and `frame_height`. Use the same cutoff across frames. The helper rejects mismatched layouts and animated preview files.
-- `tileset_color_tolerance_v1` uses background-color tolerance rather than alpha thresholding. The helper intentionally rejects it; use the dedicated tileset edge-cleanup editor instead of treating its cutoff as binary alpha.
+- Keep candidate PNGs at the source dimensions, without resizing or cropping. Apply `preview_crop` only to the comparison view. Saving uses the full preserved source, just like the app; check output dimensions before integrating it into a game.
+- Animation sources use a horizontal PNG spritesheet with the advertised `frame_count`, `frame_width`, and `frame_height`. Use the same cutoff across frames. Stop if the layout does not match, and do not use animated preview files as the source.
+- `tileset_color_tolerance_v1` uses background-color tolerance rather than alpha thresholding. Do not run this comparison on it; use the dedicated tileset edge-cleanup editor instead of treating its cutoff as binary alpha.
 - Polish a multi-object sheet before slicing when possible. Uploaded or sliced derivatives may lack the original soft-alpha source. Once the sheet looks good, slice it and animate each extracted asset separately using the existing upload and animation skills.
 - Local candidates remain local until the save tool is called. Upload a candidate separately only when the user wants an independent copy. A separate upload does not inherit the original asset's editable source.
